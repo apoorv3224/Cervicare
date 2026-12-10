@@ -139,12 +139,12 @@ class Component extends DCLogic {
       if (n === dates.length + 1) {
         r.kind = 'next';
         var last = dates[dates.length - 1];
-        if (rem) { r.status = 'Upcoming'; r.pre = 'Reminder set'; r.date = this.rtFmt(rem); r.bell = true; r.due = rem; }
+        if (rem && type !== 'scr') { r.status = 'Upcoming'; r.pre = 'Reminder set'; r.date = this.rtFmt(rem); r.bell = true; r.due = rem; }
         else if (last) {
           var rec = this.rtAddMonths(last, type === 'scr' ? 60 : 6);
           r.due = rec;
           if (rec < today) { r.status = 'Overdue'; r.pre = 'Was due'; r.date = this.rtFmtMY(rec); r.late = true; }
-          else { r.status = type === 'scr' ? 'Upcoming' : 'Pending'; r.pre = 'Due by'; r.date = this.rtFmtMY(rec); }
+          else { r.status = 'Pending'; r.pre = type === 'scr' ? 'Recommended by' : 'Due by'; r.date = this.rtFmtMY(rec); }
         }
       }
       rows.push(r);
@@ -186,8 +186,8 @@ class Component extends DCLogic {
     if (cur.dob) { var b = new Date(cur.dob), t = new Date(); age = t.getFullYear() - b.getFullYear(); if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) age--; }
     if (type === 'scr') {
       if (!self && age >= 0 && age < 21) return who + ' won’t need screening until she’s older. I’ll let you know when.';
-      return self ? 'A quick screening every 5 years helps us catch changes early, when they’re easiest to treat. I’ve suggested your next date above.'
-                  : 'A quick screening every 5 years helps catch changes early for ' + who + '. I’ve suggested the next date above.';
+      return self ? 'Usually, screening happens every 5 years. But if you notice any symptoms, please reach out to your gynecologist.'
+                  : 'Usually, screening happens every 5 years. But if ' + who + ' notices any symptoms, please reach out to her gynecologist.';
     }
     if (!self && age >= 9 && age <= 14) return 'At ' + who + '’s age, 2 doses about 6 months apart are usually all she needs. Let’s get both done!';
     return self ? 'Most people need at least 2 doses, about 6 months apart. Some need a third, so add it here if you get one.'
@@ -209,8 +209,9 @@ class Component extends DCLogic {
     var own = self ? '' : who + '’s ';
     var lead;
     if (next.status === 'Overdue') lead = (type === 'scr' ? who2 + ' screening' : (self ? '' : own) + what) + ' is a little overdue, but it’s not too late.';
-    else if (rem) { lead = 'Your reminder is set, so I’ll nudge you when it’s time.'; book = ' Book a visit before then, and add it here once it’s done.'; }
-    else if (next.pre === 'Due by' && type === 'scr') { lead = 'A quick screening every 5 years helps us catch any changes early.'; book = ' When it’s time, book a visit with a centre or gynecologist, and add it here.'; }
+    else if (type === 'scr' && next.pre === 'Recommended by') { lead = self ? 'Usually, screening happens every 5 years. But if you notice any symptoms, please reach out to your gynecologist.' : 'Usually, screening happens every 5 years. But if ' + who + ' notices any symptoms, please reach out to her gynecologist.'; book = ''; }
+    else if (rem && type !== 'scr') { lead = 'Your reminder is set, so I’ll nudge you when it’s time.'; book = ' Book a visit before then, and add it here once it’s done.'; }
+    else if (false && type === 'scr') { lead = 'A quick screening every 5 years helps us catch any changes early.'; book = ' When it’s time, book a visit with a centre or gynecologist, and add it here.'; }
     else if (next.pre === 'Due by') lead = (self ? 'Your' : who + '’s') + ' next dose is due about 6 months after the last one.';
     else lead = (self ? '' : own) + what + ' is still to be done.';
     lead = lead.charAt(0).toUpperCase() + lead.slice(1);
@@ -225,12 +226,12 @@ class Component extends DCLogic {
       rtDOpen: true, rtDClose: () => this.setState({ rtDetail: null }),
       rtDTitle: type === 'scr' ? 'Screening Details' : 'Dose Details', rtDLabel: d.label, rtDStatus: d.status,
       rtDBBg: d.bBg, rtDBBorder: d.bBorder, rtDBInk: d.bInk,
-      rtDDateLabel: d.isTaken ? (type === 'scr' ? 'Date of screening' : 'Date of vaccination') : ({ 'Due by': 'Recommended by', 'Was due': 'Was due by', 'Reminder set': 'Reminder on' }[d.pre] || 'Recommended by'), rtDDate: d.date,
+      rtDDateLabel: d.isTaken ? (type === 'scr' ? 'Date of screening' : 'Date of vaccination') : ({ 'Due by': 'Recommended by', 'Recommended by': 'Recommended by', 'Was due': 'Was due by', 'Reminder set': 'Reminder on' }[d.pre] || 'Recommended by'), rtDDate: d.date,
       rtDFor: cur.owner ? 'You' : (cur.first || cur.name.split(' ')[0]), rtFull: () => this.showToast('Full-screen view is coming soon'),
       rtDShowRes: type === 'scr' && d.isTaken, rtDResult: this.rtResName((cur.scrR || [])[d.i]) || 'Not added', rtDResInk: (cur.scrR || [])[d.i] === 'f' ? '#B42318' : ((cur.scrR || [])[d.i] ? '#475467' : '#98A2B3'), rtDIsHpv: type !== 'scr', rtDIsScr: type === 'scr', rtDEditAria: 'Edit ' + d.label, rtDDelAria: 'Delete ' + d.label, rtDTaken: d.isTaken, rtDNext: d.isNext, rtDHasRx: d.isTaken && !!f, rtDNoRx: d.isTaken && !f,
       rtDRxName: f ? f.file : '', rtDRxSize: f ? f.size : '',
-      rtDEdit: d.openEdit, rtDDel: d.del, rtDRemind: d.remind, rtDUnremind: d.unremind, rtDHasRem: d.hasRem, rtDRemLabel: d.remLabel,
-      rtDHelp: (d.pre === 'Due by' || d.pre === 'Was due' ? (type === 'scr' ? 'We recommend screening every 5 years. ' : 'We recommend this dose 6 months after the previous one. ') : '') + 'Book with a centre or gynecologist, then add it here.',
+      rtDEdit: d.openEdit, rtDDel: d.del, rtDRemind: d.remind, rtDUnremind: d.unremind, rtDHasRem: d.hasRem && type !== 'scr', rtDCanRemind: type !== 'scr', rtDRemLabel: d.remLabel,
+      rtDHelp: type === 'scr' && d.pre === 'Recommended by' ? 'Usually, screening happens every 5 years. But if you notice any symptoms, please reach out to your gynecologist.' : (d.pre === 'Due by' || d.pre === 'Was due' ? (type === 'scr' ? 'We recommend screening every 5 years. ' : 'We recommend this dose 6 months after the previous one. ') : '') + 'Book with a centre or gynecologist, then add it here.',
       rtDAdded: (function (u, f) { return u ? ('Updated in app on ' + f(u.d)) : ''; })(this.rtUpd(cur, type)[d.i], (x) => this.rtFmt(x)), rtDHasAdded: d.isTaken,
     };
   }
